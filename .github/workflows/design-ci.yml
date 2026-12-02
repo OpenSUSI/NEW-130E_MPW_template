@@ -334,11 +334,13 @@ jobs:
           - **source_ref**: \`${TAG}\`
           EOF
 
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${BUNDLE}" "${SUB}" "${SUM}" "${SHAS}" --clobber
-            gh release edit "${TAG}" --notes-file /tmp/release_notes.md
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${BUNDLE}" "${SUB}" "${SUM}" "${SHAS}" --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" --notes-file /tmp/release_notes.md
           else
             gh release create "${TAG}" "${BUNDLE}" "${SUB}" "${SUM}" "${SHAS}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
               --title "[${PROJECT_ID}] MPW Submission Bundle (${TAG})" \
               --notes-file /tmp/release_notes.md
           fi
