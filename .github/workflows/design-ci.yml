@@ -1,6 +1,10 @@
 # ==============================================================================
 # OpenSUSI x Google AI-Assisted Chip Design Platform — Standardized Design CI
 # Policy: PREFIX (Fixed by OpenSUSI; do not modify in designer repositories)
+# Supports:
+#   - Full 10-gate deterministic sign-off inside ghcr.io/opensusi/opensusi-eda:v0.4.0
+#   - Optional GCP Cloud Batch dispatch
+#   - Pattern B Pre-built Bundle GitHub Release publishing (on v* tag or dispatch)
 # ==============================================================================
 name: design-ci
 
@@ -10,21 +14,35 @@ on:
   workflow_dispatch:
     inputs:
       execution_backend:
-        description: "EDA execution backend (github-runner | gcp-batch)"
+        description: "EDA execution backend (github-container | gcp-batch)"
         required: false
-        default: "github-runner"
+        default: "github-container"
         type: choice
         options:
-          - github-runner
+          - github-container
           - gcp-batch
+      shuttle_id:
+        description: "Target MPW shuttle ID recorded in submission.json"
+        required: false
+        default: "tr1um-mpw-2027test"
+        type: string
+      publish_release:
+        description: "Publish Pattern B bundle as a GitHub Release (requires tag or auto-tag)"
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: "Release tag when publish_release=true (e.g. v1.0.0)"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: design-ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  KLAYOUT_VERSION: "0.30.13"
-  OPENSUSI_EDA_CONTAINER: "asia-northeast1-docker.pkg.dev/opensusi-eda-platform/eda/opensusi-eda:v0.1.0"
+  OPENSUSI_EDA_CONTAINER: "ghcr.io/opensusi/opensusi-eda:v0.4.0"
 
 jobs:
   # ----------------------------------------------------------------------------
@@ -33,11 +51,14 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     outputs:
+      project_id: ${{ steps.cfg.outputs.project_id }}
       top_module: ${{ steps.cfg.outputs.top_module }}
       top_cell: ${{ steps.cfg.outputs.top_cell }}
       pdk_name: ${{ steps.cfg.outputs.pdk_name }}
       mdp_file: ${{ steps.cfg.outputs.mdp_file }}
       gcp_enabled: ${{ steps.cfg.outputs.gcp_enabled }}
+      effective_release_tag: ${{ steps.cfg.outputs.effective_release_tag }}
+      should_publish_release: ${{ steps.cfg.outputs.should_publish_release }}
 
     steps:
       - name: Checkout repository (with PDK submodule)
@@ -57,18 +78,40 @@ jobs:
 
       - name: Export design metadata
         id: cfg
+        env:
+          INPUT_PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, sys
           from pathlib import Path
-          import sys
           sys.path.insert(0, "scripts")
           from config_loader import load_design_and_pdk
           design, pdk = load_design_and_pdk(Path("."))
+          print(f"project_id={design['project']['name']}")
           print(f"top_module={design['design']['top_module']}")
           print(f"top_cell={design['design']['top_cell']}")
           print(f"pdk_name={pdk['name']}")
           print(f"mdp_file={design.get('signoff', {}).get('mdp', {}).get('file', '')}")
           print(f"gcp_enabled={'true' if design.get('gcp', {}).get('enabled') else 'false'}")
+
+          ref_type = os.environ.get("GITHUB_REF_TYPE", "")
+          ref_name = os.environ.get("GITHUB_REF_NAME", "")
+          in_pub = os.environ.get("INPUT_PUBLISH_RELEASE", "").lower() == "true"
+          in_tag = os.environ.get("INPUT_RELEASE_TAG", "").strip()
+
+          if ref_type == "tag" and ref_name.startswith("v"):
+              tag = ref_name
+              pub = True
+          elif in_pub:
+              tag = in_tag or f"v0.0.{os.environ.get('GITHUB_RUN_NUMBER', '1')}"
+              pub = True
+          else:
+              tag = ""
+              pub = False
+
+          print(f"effective_release_tag={tag}")
+          print(f"should_publish_release={'true' if pub else 'false'}")
           PY
 
   # ----------------------------------------------------------------------------
@@ -169,12 +212,21 @@ jobs:
           cat output/reports/summary.json
 
   # ----------------------------------------------------------------------------
-  # 3. EDA Execution & MPW Sign-Off (Container / Runner PoC Execution)
+  # 3. Full 10-Gate EDA Execution & Pattern B Packaging (Pinned v0.4.0 Container)
   # ----------------------------------------------------------------------------
   eda-signoff:
     runs-on: ubuntu-24.04
     needs: validate
     if: inputs.execution_backend != 'gcp-batch'
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/opensusi/opensusi-eda:v0.4.0
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      options: --user 0
 
     steps:
       - name: Checkout repository (with PDK submodule)
@@ -183,41 +235,48 @@ jobs:
           submodules: recursive
           token: ${{ secrets.PDK_SUBMODULE_TOKEN || github.token }}
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install Open-Source Simulation & Synthesis Tools
+      - name: Mark workspace safe for git metadata inspection
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends iverilog yosys
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}/pdk/${{ needs.validate.outputs.pdk_name }}"
 
-      - name: Setup KLayout (${{ env.KLAYOUT_VERSION }})
-        uses: ./.github/actions/setup-klayout
-        with:
-          klayout_version: ${{ env.KLAYOUT_VERSION }}
-
-      - name: Run Stage 1 (Validate + RTL Sim + Yosys Synthesis + Gate-Level Sim)
+      - name: Run Full 10-Gate Flow (Synth -> Floorplan -> OpenROAD P&R -> KLayout Sign-Off)
         run: |
-          bash flow/synth.sh
+          bash flow/run_all.sh
 
-      - name: Run Stage 2 (Floorplan & Placement)
+      - name: Package Pattern B Submission Bundle (with Release Provenance)
+        env:
+          SHUTTLE_ID: ${{ inputs.shuttle_id || 'tr1um-mpw-2027test' }}
+          SUBMISSION_RELEASE_TAG: ${{ needs.validate.outputs.effective_release_tag }}
         run: |
-          bash flow/floorplan.sh
+          python3 scripts/package.py \
+            --shuttle-id "${SHUTTLE_ID}" \
+            --release-tag "${SUBMISSION_RELEASE_TAG}"
 
-      - name: Run Stage 3 & 4 (OpenROAD P&R + GDS/LVS + Sign-Off) when OpenROAD is available
+      - name: Write Sign-Off & Pattern B Summary
         run: |
-          if command -v openroad >/dev/null 2>&1; then
-            bash flow/place_route.sh
-            bash flow/signoff.sh
-            python3 scripts/validate.py --stage post
-            python3 scripts/package.py
-          else
-            echo "::notice::OpenROAD binary not installed on stock ubuntu-24.04 runner; run inside OpenSUSI EDA container on GCP for full P&R and Sign-off."
-          fi
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          s = json.loads(Path("output/reports/summary.json").read_text())
+          sub = json.loads(Path("output/package/submission.json").read_text())
+          m = s.get("metrics", {})
+          c = s.get("checks", {})
+          print(f"## OpenSUSI MPW Sign-Off (`{s.get('overall_status')}`)")
+          print(f"- **Project**: `{sub['project_id']}` | **Top Cell**: `{sub['top_cell']}` | **PDK**: `{sub['pdk']}`")
+          print(f"- **Bundle**: `{sub['artifacts']['bundle']['filename']}`")
+          print(f"- **Bundle SHA256**: `{sub['artifacts']['bundle']['sha256']}`")
+          print("")
+          print("| Gate | Status |")
+          print("| :--- | :---: |")
+          for k, v in c.items():
+              icon = "✅" if v == "PASS" else "❌"
+              print(f"| `{k}` | {icon} {v} |")
+          print("")
+          print(f"**PPA**: Stdcells={m.get('stdcell_count')} (FFs={m.get('ff_count')}), Util={m.get('utilization_pct')}%, FILL1={m.get('fill1_count')}, WNS={m.get('sta_wns_ns')} ns, Fmax={m.get('est_fmax_mhz')} MHz")
+          PY
 
-      - name: Upload EDA Artifacts (GDSII, Reports, Logs, Submission Bundle)
+      - name: Upload EDA Artifacts (GDSII, Reports, Logs, Pattern B Submission Bundle)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -229,3 +288,57 @@ jobs:
             output/reports/
             output/logs/
             output/package/
+
+  # ----------------------------------------------------------------------------
+  # 4. Publish Pattern B Bundle to GitHub Release (for Aggregation Site Issue)
+  # ----------------------------------------------------------------------------
+  publish-bundle-release:
+    runs-on: ubuntu-24.04
+    needs: [validate, eda-signoff]
+    if: needs.validate.outputs.should_publish_release == 'true'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Signed-Off Bundle Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mpw-artifacts-${{ needs.validate.outputs.top_cell }}
+          path: artifact
+
+      - name: Publish GitHub Release with Pattern B Assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate.outputs.effective_release_tag }}
+          TOP_CELL: ${{ needs.validate.outputs.top_cell }}
+          PROJECT_ID: ${{ needs.validate.outputs.project_id }}
+        run: |
+          set -euo pipefail
+          BUNDLE="artifact/package/${TOP_CELL}_mpw_bundle.tar.gz"
+          SUB="artifact/package/submission.json"
+          SUM="artifact/reports/summary.json"
+          SHAS="artifact/package/SHA256SUMS.txt"
+          BUNDLE_SHA="$(python3 -c "import json; print(json.load(open('${SUB}'))['artifacts']['bundle']['sha256'])")"
+          BUNDLE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${TOP_CELL}_mpw_bundle.tar.gz"
+
+          cat > /tmp/release_notes.md <<EOF
+          ## Pattern B MPW Submission Bundle (\`${PROJECT_ID}\`)
+
+          Signed off inside \`ghcr.io/opensusi/opensusi-eda:v0.4.0\` (all 10 gates PASS).
+
+          ### Copy into \`OpenSUSI/TR-1um_MPW_2027TEST\` Issue Form (\`Template Bundle Submission\`)
+          - **project_id**: \`${PROJECT_ID}\`
+          - **bundle_url**: \`${BUNDLE_URL}\`
+          - **bundle_sha256**: \`${BUNDLE_SHA}\`
+          - **source_repo**: \`https://github.com/${GITHUB_REPOSITORY}\`
+          - **source_ref**: \`${TAG}\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${BUNDLE}" "${SUB}" "${SUM}" "${SHAS}" --clobber
+            gh release edit "${TAG}" --notes-file /tmp/release_notes.md
+          else
+            gh release create "${TAG}" "${BUNDLE}" "${SUB}" "${SUM}" "${SHAS}" \
+              --title "[${PROJECT_ID}] MPW Submission Bundle (${TAG})" \
+              --notes-file /tmp/release_notes.md
+          fi

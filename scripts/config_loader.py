@@ -138,7 +138,7 @@ def load_design_and_pdk(root: Path | None = None) -> tuple[dict[str, Any], dict[
     base = root or repo_root()
     design = load_yaml(base / "design.yaml")
     pdk_profile = design.get("pdk", {}).get("profile")
-    if not pdk_profile:
+    if not pdk_profile or not (base / pdk_profile).is_file():
         pdk_name = design.get("pdk", {}).get("name", "tr1um")
         candidate = f"pdk/profiles/{pdk_name}.yaml"
         if (base / candidate).is_file():
@@ -185,6 +185,15 @@ def export_shell_vars(root: Path) -> str:
     if not v_models and p_views.get("primitives_v"):
         v_models = [p_views["primitives_v"]]
 
+    src_cells_lef = p_views.get("cells_lef", "")
+    if src_cells_lef and pdk.get("flow_driver", "tr1um_2m") == "tr1um_2m":
+        stem = Path(src_cells_lef).stem
+        grt_cells_lef = f"output/work/pdk_views/{stem}_grt_m1.lef"
+        drt_cells_lef = f"output/work/pdk_views/{stem}_m2only.lef"
+    else:
+        grt_cells_lef = str(p_views.get("grt_cells_lef", ""))
+        drt_cells_lef = str(p_views.get("drt_cells_lef", ""))
+
     kv = {
         "DESIGN_PROJECT_NAME": str(design["project"]["name"]),
         "DESIGN_TOP_MODULE": str(d_des["top_module"]),
@@ -212,8 +221,9 @@ def export_shell_vars(root: Path) -> str:
         "PDK_SITE_NAME": str(p_geom.get("site_name", "")),
         "PDK_LIBERTY": str(p_views.get("liberty", "")),
         "PDK_TECH_LEF": str(p_views.get("tech_lef", "")),
-        "PDK_GRT_CELLS_LEF": str(p_views.get("grt_cells_lef", "")),
-        "PDK_DRT_CELLS_LEF": str(p_views.get("drt_cells_lef", "")),
+        "PDK_CELLS_LEF_SRC": str(src_cells_lef),
+        "PDK_GRT_CELLS_LEF": grt_cells_lef,
+        "PDK_DRT_CELLS_LEF": drt_cells_lef,
         "PDK_STDCELL_GDS": str(p_views.get("stdcell_gds", "")),
         "PDK_STDCELL_SPICE": str(p_views.get("stdcell_spice", "")),
         "PDK_DFFE_MAP": str(p_views.get("dffe_map", "")),
@@ -227,7 +237,7 @@ def export_shell_vars(root: Path) -> str:
         "PDK_MDP_DECK": str(p_sig.get("mdp_deck", "")),
         "PDK_IP62_DECK": str(p_sig.get("ip62_deck", "")),
         "PDK_DONT_USE_CELLS": " ".join(str(x) for x in p_syn.get("dont_use_cells", [])),
-        "PDK_BUFFER_CELL": str(p_syn.get("buffer_cell", "BUF_X2")),
+        "PDK_BUFFER_CELL": str(p_syn.get("buffer_cell", "tr1um_os_sc_11t__BUF_X2")),
         "PDK_BUFFER_IN_PIN": str(p_syn.get("buffer_in_pin", "A")),
         "PDK_BUFFER_OUT_PIN": str(p_syn.get("buffer_out_pin", "Y")),
         "PDK_TIE_HI_CELL": str(p_syn.get("tie_hi_cell", "")),

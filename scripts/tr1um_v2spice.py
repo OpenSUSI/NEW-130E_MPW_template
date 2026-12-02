@@ -68,8 +68,10 @@ def parse_def_fillers(def_path: Path) -> list[tuple[str, str]]:
             break
         if in_comp and s.startswith("- "):
             parts = s.split()
-            if len(parts) >= 3 and parts[2].startswith("FILL"):
-                fillers.append((parts[1], parts[2]))
+            if len(parts) >= 3:
+                base = parts[2].split("__")[-1]
+                if base.startswith("FILL"):
+                    fillers.append((parts[1], parts[2]))
     return fillers
 
 

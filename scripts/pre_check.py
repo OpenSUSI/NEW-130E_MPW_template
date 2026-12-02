@@ -90,11 +90,17 @@ def main() -> None:
             )
         print(f"OK: Die bbox matches ({exp_p1[0]:.1f},{exp_p1[1]:.1f})-({exp_p2[0]:.1f},{exp_p2[1]:.1f}) um.")
 
+    present = {c.name for c in layout.each_cell()}
     if frame_cells:
-        present = {c.name for c in layout.each_cell()}
         if not (present & frame_cells):
             fail(f"None of required frame cells {sorted(frame_cells)} found in layout.")
         print(f"OK: Required OpenSUSI frame cell present ({sorted(present & frame_cells)}).")
+
+    if pdk.get("name") == "tr1um":
+        fill1_cells = sorted(c for c in present if c == "FILL1" or c.endswith("__FILL1"))
+        if fill1_cells:
+            fail(f"Forbidden FILL1 cell(s) detected in TR-1um layout (FILL1 = 0 required): {fill1_cells}")
+        print("OK: No forbidden FILL1 cells present (FILL1 = 0).")
 
     print("PRECHECK PASS")
 

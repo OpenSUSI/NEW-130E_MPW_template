@@ -1,16 +1,20 @@
 # ==============================================================================
 # OpenSUSI TR-1um PDK Profile (PoC Backend for AI-Assisted Chip Design Platform)
 # Reference: OpenSUSI TR-1um 1.0 um CMOS, 2-Metal (M1/M2), 5.0 V
+# Standard Cell Library: tr1um_os_sc_11t (synced with TR-1um_MPW_2027TEST)
 # ==============================================================================
 
 name: "tr1um"
-display_name: "OpenSUSI TR-1um (1.0 um CMOS, 2M, 5.0 V)"
+display_name: "OpenSUSI TR-1um (1.0 um CMOS, 2M, 5.0 V, tr1um_os_sc_11t)"
 status: "active_poc"
 flow_driver: "tr1um_2m"
 
 upstream:
-  repo: "https://github.com/OpenSUSI/TR-1um.git"
-  ref: "dev"
+  canonical_repo: "https://github.com/OpenSUSI/TR-1um.git"
+  # Temporary staging fork during TR-1um stdcell integration (merges back to OpenSUSI/TR-1um)
+  repo: "https://github.com/H-Ojiro/TR-1um.git"
+  ref: "c4004-stdcells"
+  commit: "235040eef4d733dfabcf1b55e5d5c2378f50350d"
   dir: "libs.tech"
 
 technology:
@@ -40,31 +44,32 @@ geometry:
     - "OSS_FRAME_TEG"
 
 synthesis:
+  cell_prefix: "tr1um_os_sc_11t__"
   dont_use_cells:
-    - "BUFTH"
-    - "DEL1"
-    - "OSS_ESD_5V_DIO"
-    - "REG8x16"
-    - "RSLATCH"
-  buffer_cell: "BUF_X2"
+    - "tr1um_os_sc_11t__BUFTH"
+    - "tr1um_os_sc_11t__DEL1"
+    - "tr1um_os_sc_11t__RSLATCH"
+  buffer_cell: "tr1um_os_sc_11t__BUF_X2"
   buffer_in_pin: "A"
   buffer_out_pin: "Y"
+  tap_cell: "tr1um_os_sc_11t__TAP2"
+  fill3_cell: "tr1um_os_sc_11t__FILL3"
+  fill2_cell: "tr1um_os_sc_11t__FILL2"
   tie_cells_supported: false
 
 views:
-  # Digital RTL-to-GDS collateral (until upstreamed into OpenSUSI/TR-1um)
-  liberty: "pdk/profiles/tr1um_collateral/stdcell/tr1um_typ_5v0_25c.lib"
-  cell_info_json: "pdk/profiles/tr1um_collateral/stdcell/cell_info.json"
-  stdcell_gds: "pdk/profiles/tr1um_collateral/stdcell/TR-1um_STDCELL.gds"
-  stdcell_spice_dir: "pdk/profiles/tr1um_collateral/stdcell/simulation"
+  # Official standard cell library views directly from TR-1um submodule (libs.ref/)
+  liberty: "pdk/tr1um/libs.ref/lib/tr1um_os_sc_11t_typ_5v0_25c.lib"
+  cells_lef: "pdk/tr1um/libs.ref/lef/tr1um_os_sc_11t.lef"
+  stdcell_gds: "pdk/tr1um/libs.ref/gds/tr1um_os_sc_11t.gds"
+  primitives_v: "pdk/tr1um/libs.ref/verilog/tr1um_os_sc_11t.v"
+  stdcell_spice_dir: "pdk/tr1um/libs.ref/spice"
+  # Minimal OpenROAD / LVS adapter collateral (not shipped in upstream PDK)
   pad_spice: "pdk/profiles/tr1um_collateral/spice/oss_esd_pads.spice"
   tech_lef: "pdk/profiles/tr1um_collateral/openroad/TR-1um_tech_clean.lef"
-  grt_cells_lef: "pdk/profiles/tr1um_collateral/openroad/TR-1um_cells_grt_m1.lef"
-  drt_cells_lef: "pdk/profiles/tr1um_collateral/openroad/TR-1um_cells_m2only.lef"
   dffe_map: "pdk/profiles/tr1um_collateral/openroad/dffe_map.v"
-  primitives_v: "pdk/profiles/tr1um_collateral/openroad/primitives.v"
   abc_constr: "pdk/profiles/tr1um_collateral/openroad/abc.constr"
-  # Official OpenSUSI/TR-1um submodule views
+  # Official TR-1um padframe library (libs.tech/)
   frame_gds: "pdk/tr1um/libs.tech/klayout/libraries/TR-1um_frame_25x25.gds"
 
 signoff:

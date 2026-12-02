@@ -156,7 +156,11 @@ def validate_pre(root: Path) -> list[str]:
                 f"[PDK] Target PDK directory 'pdk/{pdk.get('name')}' is missing or empty "
                 "(if using a Git submodule, run: git submodule update --init --recursive)."
             )
-        required_views = ["liberty", "tech_lef", "grt_cells_lef", "drt_cells_lef", "stdcell_gds", "primitives_v"]
+        required_views = ["liberty", "tech_lef", "stdcell_gds", "primitives_v"]
+        if pdk.get("views", {}).get("cells_lef"):
+            required_views.append("cells_lef")
+        else:
+            required_views.extend(["grt_cells_lef", "drt_cells_lef"])
         if pdk.get("padframe", {}).get("total_pads", 0) > 0 or pdk.get("views", {}).get("frame_gds"):
             required_views.append("frame_gds")
         for view_key in required_views:
