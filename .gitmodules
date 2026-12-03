@@ -1,5 +1,4 @@
 [submodule "pdk/tr1um"]
 	path = pdk/tr1um
-	# Temporary staging fork for tr1um_os_sc_11t integration (merges back to OpenSUSI/TR-1um)
-	url = https://github.com/H-Ojiro/TR-1um.git
-	branch = c4004-stdcells
+	url = https://github.com/OpenSUSI/TR-1um.git
+	branch = dev
