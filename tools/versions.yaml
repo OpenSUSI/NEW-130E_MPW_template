@@ -1,6 +1,6 @@
 # ==============================================================================
-# OpenSUSI NEW-130E_MPW_template — Pinned Tool & Container Versions
-# Aligned 1:1 with OpenSUSI/TR-1um_MPW_2027TEST (Aggregation Site)
+# OpenSUSI TR-1um_MPW_template_2027 — Pinned Tool & Container Versions
+# Aligned 1:1 with OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST (Aggregation Site)
 # ==============================================================================
 schema_version: 1
 

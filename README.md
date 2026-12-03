@@ -1,4 +1,4 @@
-# OpenSUSI × Google AI-Assisted Chip Design Platform — MPW Design Template (`NEW-130E_MPW_template`)
+# OpenSUSI × Google AI-Assisted Chip Design Platform — MPW Design Template (`TR-1um_MPW_template_2027`)
 
 > Language: **English** | [日本語 (README-JP.md)](README-JP.md)
 
@@ -17,7 +17,7 @@ Standardized **GitHub-to-Silicon** design repository template for the OpenSUSI �
 Standardized directory layout for the OpenSUSI × Google AI-Assisted Chip Design Platform:
 
 ```text
-NEW-130E_MPW_template/
+TR-1um_MPW_template_2027/
 ├── README.md                 # English documentation
 ├── README-JP.md              # Japanese documentation (日本語版)
 ├── AGENTS.md                 # AI Agent common contract (Prefix / Fixed)

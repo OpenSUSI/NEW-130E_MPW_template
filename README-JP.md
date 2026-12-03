@@ -1,4 +1,4 @@
-# OpenSUSI × Google AI 支援チップ設計プラットフォーム — MPW 設計テンプレート (`NEW-130E_MPW_template`)
+# OpenSUSI × Google AI 支援チップ設計プラットフォーム — MPW 設計テンプレート (`TR-1um_MPW_template_2027`)
 
 > Language: [English (README.md)](README.md) | **日本語**
 
@@ -17,7 +17,7 @@ OpenSUSI × Google AI 支援チップ設計プラットフォーム向けの標�
 OpenSUSI × Google AI 支援チップ設計プラットフォーム標準のディレクトリ構成です。
 
 ```text
-NEW-130E_MPW_template/
+TR-1um_MPW_template_2027/
 ├── README.md                 # 英語版ドキュメント
 ├── README-JP.md              # 日本語版ドキュメント（本ファイル）
 ├── AGENTS.md                 # AI エージェント共通契約 (Prefix / 固定)

@@ -1,6 +1,6 @@
 # AGENTS.md — Common AI Agent Contract (OpenSUSI AI-Assisted Chip Design Platform)
 
-This repository follows the standardized **OpenSUSI × Google AI-Assisted Chip Design Platform** template (`NEW-130E_MPW_template`), aligned 1:1 with the **OpenSUSI Aggregation Site** (`OpenSUSI/TR-1um_MPW_2027TEST`) on `ghcr.io/opensusi/opensusi-eda:v0.4.0`. All AI coding agents (Antigravity, Gemini, CLI agents, etc.) MUST obey the governance policy, tool skills, and verification loop defined below.
+This repository follows the standardized **OpenSUSI × Google AI-Assisted Chip Design Platform** template (`TR-1um_MPW_template_2027`), aligned 1:1 with the **OpenSUSI Aggregation Site** (`OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`) on `ghcr.io/opensusi/opensusi-eda:v0.4.0`. All AI coding agents (Antigravity, Gemini, CLI agents, etc.) MUST obey the governance policy, tool skills, and verification loop defined below.
 
 ---
 
