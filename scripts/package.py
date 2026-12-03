@@ -87,18 +87,26 @@ def main() -> None:
     pkg_dir = root / "output/package"
     pkg_dir.mkdir(parents=True, exist_ok=True)
 
-    # (archive_rel_path, source_path) — matches TR-1um_MPW_2027TEST layout 1:1
+    # (archive_rel_path, source_path) — matches OpenSUSI_AI_MPW_TR2027_TEST layout 1:1
+    constraints_cfg = design["design"].get("constraints") or {}
     candidates: list[tuple[str, Path]] = [
         ("design.yaml", root / "design.yaml"),
         ("docs/design-spec.md", root / "docs/design-spec.md"),
-        (design["design"]["constraints"]["pin_order"], root / design["design"]["constraints"]["pin_order"]),
-        (design["design"]["constraints"]["sdc"], root / design["design"]["constraints"]["sdc"]),
     ]
+    if constraints_cfg.get("pin_order"):
+        candidates.append((constraints_cfg["pin_order"], root / constraints_cfg["pin_order"]))
+    if constraints_cfg.get("sdc"):
+        candidates.append((constraints_cfg["sdc"], root / constraints_cfg["sdc"]))
     for rtl_rel in design["design"].get("rtl_files", []):
         candidates.append((str(rtl_rel), root / rtl_rel))
-    tb_rel = design.get("verification", {}).get("testbench", "")
+    tb_rel = (design.get("verification") or {}).get("testbench", "")
     if tb_rel:
         candidates.append((str(tb_rel), root / tb_rel))
+    custom_cfg = design["design"].get("custom") or {}
+    for ckey in ("tb_spice",):
+        cpath = str(custom_cfg.get(ckey) or "").strip()
+        if cpath:
+            candidates.append((cpath, root / cpath))
 
     candidates.extend([
         (f"gds/{top_cell}.gds", root / f"output/gds/{top_cell}.gds"),

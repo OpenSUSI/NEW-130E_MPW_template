@@ -119,10 +119,13 @@ def validate_pre(root: Path) -> list[str]:
             errors.append(f"[SCHEMA] Missing section '{sec}' in design.yaml")
 
     des = design.get("design", {})
+    design_mode = str(des.get("mode", "rtl")).lower()
+    if design_mode not in ("rtl", "custom"):
+        errors.append(f"[SCHEMA] Unsupported design.mode '{design_mode}' (expected 'rtl' or 'custom')")
     top_module = des.get("top_module", "")
     top_cell = des.get("top_cell", "")
     prefix = pdk.get("technology", {}).get("top_cell_prefix", "")
-    if not top_module:
+    if design_mode == "rtl" and not top_module:
         errors.append("[SCHEMA] design.top_module is empty")
     if not top_cell:
         errors.append("[SCHEMA] design.top_cell is empty")
@@ -156,11 +159,13 @@ def validate_pre(root: Path) -> list[str]:
                 f"[PDK] Target PDK directory 'pdk/{pdk.get('name')}' is missing or empty "
                 "(if using a Git submodule, run: git submodule update --init --recursive)."
             )
-        required_views = ["liberty", "tech_lef", "stdcell_gds", "primitives_v"]
-        if pdk.get("views", {}).get("cells_lef"):
-            required_views.append("cells_lef")
-        else:
-            required_views.extend(["grt_cells_lef", "drt_cells_lef"])
+        required_views = []
+        if design_mode == "rtl":
+            required_views = ["liberty", "tech_lef", "stdcell_gds", "primitives_v"]
+            if pdk.get("views", {}).get("cells_lef"):
+                required_views.append("cells_lef")
+            else:
+                required_views.extend(["grt_cells_lef", "drt_cells_lef"])
         if pdk.get("padframe", {}).get("total_pads", 0) > 0 or pdk.get("views", {}).get("frame_gds"):
             required_views.append("frame_gds")
         for view_key in required_views:
@@ -178,7 +183,25 @@ def validate_pre(root: Path) -> list[str]:
             if not rel or not (root / rel).exists():
                 errors.append(f"[PDK] Missing sign-off deck 'lvs_deck': {rel}")
 
-    # 5. Validate RTL, constraints, testbench existence
+    # 5. Validate design inputs (Custom/Analog mode vs RTL mode)
+    if design_mode == "custom":
+        custom_cfg = des.get("custom") or {}
+        custom_gds = str(custom_cfg.get("gds") or "").strip()
+        custom_spice = str(custom_cfg.get("spice") or "").strip()
+        custom_tb = str(custom_cfg.get("tb_spice") or "").strip()
+        if not custom_gds:
+            errors.append("[DESIGN] design.custom.gds is required when design.mode == 'custom'")
+        elif not (root / custom_gds).is_file():
+            errors.append(f"[DESIGN] Missing custom GDS file: {custom_gds}")
+        if design.get("signoff", {}).get("lvs", {}).get("enabled", True):
+            if not custom_spice:
+                errors.append("[DESIGN] design.custom.spice is required when signoff.lvs.enabled is true")
+            elif not (root / custom_spice).is_file():
+                errors.append(f"[DESIGN] Missing custom LVS SPICE file: {custom_spice}")
+        if custom_tb and not (root / custom_tb).is_file():
+            errors.append(f"[DESIGN] Missing custom ngspice testbench: {custom_tb}")
+        return errors
+
     rtl_rel = des.get("rtl_files", [])
     if not rtl_rel:
         errors.append("[DESIGN] design.rtl_files is empty")
@@ -263,28 +286,47 @@ def validate_post(root: Path) -> list[str]:
     if summary.get("overall_status") != "PASS":
         errors.append(f"[SIGNOFF] overall_status is '{summary.get('overall_status')}' (expected 'PASS')")
 
+    design, _ = load_design_and_pdk(root)
+    design_mode = str(design.get("design", {}).get("mode", "rtl")).lower()
+    lvs_enabled = bool(design.get("signoff", {}).get("lvs", {}).get("enabled", True))
+    mdp_file = design.get("signoff", {}).get("mdp", {}).get("file", "")
+
     checks = summary.get("checks", {})
-    for key in ("rtl_sim", "synth", "gl_sim", "floorplan", "route", "precheck", "drc", "lvs", "mdp_ip62"):
+    if design_mode == "custom":
+        required_gates = ["precheck", "drc", "mdp_ip62"]
+        if lvs_enabled:
+            required_gates.append("lvs")
+        if (design.get("design", {}).get("custom") or {}).get("tb_spice"):
+            required_gates.append("analog_sim")
+    else:
+        required_gates = ["rtl_sim", "synth", "gl_sim", "floorplan", "route", "precheck", "drc", "lvs", "mdp_ip62"]
+
+    for key in required_gates:
         if checks.get(key) != "PASS":
             errors.append(f"[SIGNOFF] Gate '{key}' did not pass: {checks.get(key)}")
 
-    design, _ = load_design_and_pdk(root)
     top_cell = design["design"]["top_cell"]
-    for rel in (f"output/gds/{top_cell}.gds", f"output/gds/{top_cell}.cir"):
+    required_out = [f"output/gds/{top_cell}.gds"]
+    if design_mode == "rtl" or lvs_enabled:
+        required_out.append(f"output/gds/{top_cell}.cir")
+    if mdp_file:
+        required_out.append(f"output/gds/{mdp_file}")
+    for rel in required_out:
         if not (root / rel).is_file():
             errors.append(f"[ARTIFACTS] Missing required output artifact: {rel}")
 
-    targets = design.get("targets", {})
-    metrics = summary.get("metrics", {})
-    max_cells = targets.get("max_stdcells")
-    if max_cells is not None and metrics.get("stdcell_count", 0) > max_cells:
-        errors.append(f"[PPA] stdcell_count {metrics.get('stdcell_count')} exceeds target max_stdcells {max_cells}")
-    max_util = targets.get("max_utilization_pct")
-    if max_util is not None and metrics.get("utilization_pct", 0.0) > max_util:
-        errors.append(f"[PPA] utilization_pct {metrics.get('utilization_pct')} exceeds target {max_util}%")
-    wns = metrics.get("sta_wns_ns")
-    if wns is not None and wns < 0.0:
-        errors.append(f"[PPA] Negative STA WNS detected: {wns} ns")
+    if design_mode == "rtl":
+        targets = design.get("targets", {})
+        metrics = summary.get("metrics", {})
+        max_cells = targets.get("max_stdcells")
+        if max_cells is not None and metrics.get("stdcell_count", 0) > max_cells:
+            errors.append(f"[PPA] stdcell_count {metrics.get('stdcell_count')} exceeds target max_stdcells {max_cells}")
+        max_util = targets.get("max_utilization_pct")
+        if max_util is not None and metrics.get("utilization_pct", 0.0) > max_util:
+            errors.append(f"[PPA] utilization_pct {metrics.get('utilization_pct')} exceeds target {max_util}%")
+        wns = metrics.get("sta_wns_ns")
+        if wns is not None and wns < 0.0:
+            errors.append(f"[PPA] Negative STA WNS detected: {wns} ns")
 
     return errors
 

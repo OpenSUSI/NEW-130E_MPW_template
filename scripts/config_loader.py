@@ -194,14 +194,22 @@ def export_shell_vars(root: Path) -> str:
         grt_cells_lef = str(p_views.get("grt_cells_lef", ""))
         drt_cells_lef = str(p_views.get("drt_cells_lef", ""))
 
+    d_custom = d_des.get("custom") or {}
+    d_constr = d_des.get("constraints") or {}
+    d_ver = design.get("verification") or {}
+
     kv = {
         "DESIGN_PROJECT_NAME": str(design["project"]["name"]),
-        "DESIGN_TOP_MODULE": str(d_des["top_module"]),
+        "DESIGN_MODE": str(d_des.get("mode", "rtl")).lower(),
+        "DESIGN_TOP_MODULE": str(d_des.get("top_module", "top")),
         "DESIGN_TOP_CELL": str(d_des["top_cell"]),
         "DESIGN_RTL_FILES": " ".join(str(x) for x in d_des.get("rtl_files", [])),
-        "DESIGN_SDC": str(d_des["constraints"]["sdc"]),
-        "DESIGN_PIN_ORDER": str(d_des["constraints"]["pin_order"]),
-        "DESIGN_TESTBENCH": str(design["verification"]["testbench"]),
+        "DESIGN_SDC": str(d_constr.get("sdc", "")),
+        "DESIGN_PIN_ORDER": str(d_constr.get("pin_order", "")),
+        "DESIGN_TESTBENCH": str(d_ver.get("testbench", "")),
+        "DESIGN_CUSTOM_GDS": str(d_custom.get("gds", "")),
+        "DESIGN_CUSTOM_SPICE": str(d_custom.get("spice", "")),
+        "DESIGN_CUSTOM_TB_SPICE": str(d_custom.get("tb_spice", "")),
         "DESIGN_CLOCK_PORT": str(d_tgt.get("clock_port", "clk")),
         "DESIGN_CLOCK_PERIOD_NS": str(d_tgt.get("clock_period_ns", 100.0)),
         "SIGNOFF_PRECHECK": "true" if d_sig.get("precheck", True) else "false",

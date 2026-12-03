@@ -253,28 +253,55 @@ jobs:
             --shuttle-id "${SHUTTLE_ID}" \
             --release-tag "${SUBMISSION_RELEASE_TAG}"
 
-      - name: Write Sign-Off & Pattern B Summary
+      - name: Write Sign-Off & Wix/Portal Submission Summary
+        env:
+          MDP_FILE: ${{ needs.validate.outputs.mdp_file }}
+          TOP_CELL: ${{ needs.validate.outputs.top_cell }}
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
+          import json, os
           from pathlib import Path
           s = json.loads(Path("output/reports/summary.json").read_text())
           sub = json.loads(Path("output/package/submission.json").read_text())
           m = s.get("metrics", {})
           c = s.get("checks", {})
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+          run_id = os.environ.get("GITHUB_RUN_ID", "")
+          mdp_file = os.environ.get("MDP_FILE", "")
+          top_cell = os.environ.get("TOP_CELL", sub.get("top_cell", ""))
           print(f"## OpenSUSI MPW Sign-Off (`{s.get('overall_status')}`)")
-          print(f"- **Project**: `{sub['project_id']}` | **Top Cell**: `{sub['top_cell']}` | **PDK**: `{sub['pdk']}`")
-          print(f"- **Bundle**: `{sub['artifacts']['bundle']['filename']}`")
+          print(f"- **Project**: `{sub['project_id']}` | **Mode**: `{s.get('design_mode', 'rtl')}` | **Top Cell**: `{top_cell}` | **PDK**: `{sub['pdk']}`")
+          print(f"- **Wix / Portal Run URL (`custom_url`)**: `https://github.com/{repo}/actions/runs/{run_id}`")
+          print(f"- **Artifacts**: `GDSII_MDP` (`{mdp_file}`), `GDSII_drawing` (`{top_cell}.gds`), `mpw-artifacts-{top_cell}`")
           print(f"- **Bundle SHA256**: `{sub['artifacts']['bundle']['sha256']}`")
           print("")
           print("| Gate | Status |")
           print("| :--- | :---: |")
           for k, v in c.items():
-              icon = "✅" if v == "PASS" else "❌"
+              icon = "✅" if v == "PASS" else ("⏭️" if v == "SKIP" else "❌")
               print(f"| `{k}` | {icon} {v} |")
           print("")
-          print(f"**PPA**: Stdcells={m.get('stdcell_count')} (FFs={m.get('ff_count')}), Util={m.get('utilization_pct')}%, FILL1={m.get('fill1_count')}, WNS={m.get('sta_wns_ns')} ns, Fmax={m.get('est_fmax_mhz')} MHz")
+          if s.get("design_mode", "rtl") == "rtl":
+              print(f"**PPA**: Stdcells={m.get('stdcell_count')} (FFs={m.get('ff_count')}), Util={m.get('utilization_pct')}%, FILL1={m.get('fill1_count')}, WNS={m.get('sta_wns_ns')} ns, Fmax={m.get('est_fmax_mhz')} MHz")
           PY
+
+      - name: Upload GDSII_MDP Artifact (Wix / Aggregation Site custom_url intake)
+        if: success() && needs.validate.outputs.mdp_file != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: GDSII_MDP
+          if-no-files-found: error
+          retention-days: 90
+          path: output/gds/${{ needs.validate.outputs.mdp_file }}
+
+      - name: Upload GDSII_drawing Artifact (Wix / Aggregation Site Precheck intake)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GDSII_drawing
+          if-no-files-found: error
+          retention-days: 90
+          path: output/gds/${{ needs.validate.outputs.top_cell }}.gds
 
       - name: Upload EDA Artifacts (GDSII, Reports, Logs, Pattern B Submission Bundle)
         if: always()
@@ -282,7 +309,7 @@ jobs:
         with:
           name: mpw-artifacts-${{ needs.validate.outputs.top_cell }}
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 90
           path: |
             output/gds/
             output/reports/
@@ -326,7 +353,7 @@ jobs:
 
           Signed off inside \`ghcr.io/opensusi/opensusi-eda:v0.4.0\` (all 10 gates PASS).
 
-          ### Copy into \`OpenSUSI/TR-1um_MPW_2027TEST\` Issue Form (\`Template Bundle Submission\`)
+          ### Copy into \`OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST\` Issue Form (\`Template Bundle Submission\`)
           - **project_id**: \`${PROJECT_ID}\`
           - **bundle_url**: \`${BUNDLE_URL}\`
           - **bundle_sha256**: \`${BUNDLE_SHA}\`

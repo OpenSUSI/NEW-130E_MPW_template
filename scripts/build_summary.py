@@ -77,12 +77,16 @@ def parse_sta_metrics(sta_path: Path, clock_period_ns: float) -> dict[str, float
 
 def main() -> None:
     design, pdk = load_design_and_pdk(ROOT)
-    top_module = design["design"]["top_module"]
+    design_mode = str(design.get("design", {}).get("mode", "rtl")).lower()
+    top_module = design["design"].get("top_module", "top")
     top_cell = design["design"]["top_cell"]
     clk_period = float(design.get("targets", {}).get("clock_period_ns", 100.0))
 
     logs = ROOT / "output/logs"
     rpts = ROOT / "output/reports"
+
+    is_custom = design_mode == "custom"
+    custom_tb = str((design.get("design", {}).get("custom") or {}).get("tb_spice") or "").strip()
 
     rtl_ok = (logs / "rtl_sim.log").is_file() and "PASS:" in (logs / "rtl_sim.log").read_text(errors="replace")
     gl_ok = (logs / "gl_sim.log").is_file() and "PASS:" in (logs / "gl_sim.log").read_text(errors="replace")
@@ -123,18 +127,23 @@ def main() -> None:
     sta_ok = sta_metrics["sta_wns_ns"] is None or sta_metrics["sta_wns_ns"] >= 0.0
 
     checks = {
-        "rtl_sim": "PASS" if rtl_ok else "FAIL",
-        "synth": "PASS" if syn_ok else "FAIL",
-        "gl_sim": "PASS" if gl_ok else "FAIL",
-        "floorplan": "PASS" if fp_ok else "FAIL",
-        "route": "PASS" if route_ok else "FAIL",
+        "rtl_sim": "SKIP" if is_custom else ("PASS" if rtl_ok else "FAIL"),
+        "synth": "SKIP" if is_custom else ("PASS" if syn_ok else "FAIL"),
+        "gl_sim": "SKIP" if is_custom else ("PASS" if gl_ok else "FAIL"),
+        "floorplan": "SKIP" if is_custom else ("PASS" if fp_ok else "FAIL"),
+        "route": "SKIP" if is_custom else ("PASS" if route_ok else "FAIL"),
         "precheck": "PASS" if precheck_ok else "FAIL",
         "drc": "PASS" if drc_ok else "FAIL",
-        "lvs": "PASS" if lvs_match else "FAIL",
+        "lvs": ("PASS" if lvs_match else "FAIL") if lvs_enabled else "SKIP",
         "mdp_ip62": "PASS" if mdp_ok else "FAIL",
-        "sta": "PASS" if sta_ok else "FAIL",
+        "sta": "SKIP" if is_custom else ("PASS" if sta_ok else "FAIL"),
     }
-    overall = "PASS" if all(v == "PASS" for v in checks.values()) else "FAIL"
+    if is_custom and custom_tb:
+        analog_log = logs / "analog_sim.log"
+        analog_ok = analog_log.is_file() and "Fatal error" not in analog_log.read_text(errors="replace")
+        checks["analog_sim"] = "PASS" if analog_ok else "FAIL"
+
+    overall = "PASS" if all(v in ("PASS", "SKIP") for v in checks.values()) else "FAIL"
 
     container_versions = None
     ver_file = Path("/etc/opensusi-eda-versions.json")
@@ -148,6 +157,7 @@ def main() -> None:
         "schema_version": 1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "project": design["project"]["name"],
+        "design_mode": design_mode,
         "pdk": pdk["name"],
         "top_module": top_module,
         "top_cell": top_cell,

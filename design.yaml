@@ -20,6 +20,8 @@ pdk:
   profile: "pdk/profiles/tr1um.yaml"
 
 design:
+  # Flow mode: "rtl" (Verilog -> Yosys/OpenROAD -> Sign-Off) or "custom" (full-custom / analog GDSII -> Sign-Off)
+  mode: "rtl"
   top_module: "top"
   # MPW submission top cell name: must start with the active PDK top_cell_prefix
   # and match project.name (e.g. "tr_1um_<project_id>" for TR-1um)
@@ -29,6 +31,11 @@ design:
   constraints:
     sdc: "constraints/timing.sdc"
     pin_order: "constraints/pin_order.cfg"
+  # Used when design.mode == "custom" (full-custom or AI-assisted analog using official OSS_FRAME*):
+  # custom:
+  #   gds: "custom/tr_1um_my_chip.gds"
+  #   spice: "custom/tr_1um_my_chip.cir"
+  #   tb_spice: "custom/tb_analog.spice"   # optional ngspice testbench
 
 # Physical & PPA targets (consumed by Gemini / AI agents and CI validation)
 targets:

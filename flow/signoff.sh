@@ -6,7 +6,9 @@ set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 require_tool "klayout" "${KLAYOUT_BIN}"
-require_tool "openroad" "${OPENROAD_BIN}"
+if [[ "${DESIGN_MODE}" != "custom" && "${SIGNOFF_STA_ENABLED}" == "true" ]]; then
+    require_tool "openroad" "${OPENROAD_BIN}"
+fi
 
 SUB_GDS="output/gds/${DESIGN_TOP_CELL}.gds"
 SUB_CIR="output/gds/${DESIGN_TOP_CELL}.cir"
@@ -61,6 +63,9 @@ if [[ "${SIGNOFF_LVS_ENABLED}" == "true" && -n "${PDK_LVS_DECK}" && -f "${PDK_LV
     if [[ "${SIGNOFF_LVS_NETLIST_ONLY}" == "true" ]]; then
         LVS_EXTRA="-rd netlist_only=true"
     fi
+    if [[ -f "${SUB_CIR}" ]] && grep -q " NMOSE " "${SUB_CIR}" && ! grep -q " MNE " "${SUB_CIR}"; then
+        LVS_EXTRA="${LVS_EXTRA} -rd spice_format=lvs"
+    fi
     case "${PDK_LVS_MODE}" in
         ihp|sky130)
             "${KLAYOUT_BIN}" -b -r "${PDK_LVS_DECK}" \
@@ -109,8 +114,8 @@ if [[ "${SIGNOFF_MDP_ENABLED}" == "true" && -n "${PDK_MDP_DECK}" && -f "${PDK_MD
     fi
 fi
 
-# 5. OpenROAD / OpenSTA Static Timing Analysis
-if [[ "${SIGNOFF_STA_ENABLED}" == "true" ]]; then
+# 5. OpenROAD / OpenSTA Static Timing Analysis (RTL digital mode only)
+if [[ "${DESIGN_MODE}" != "custom" && "${SIGNOFF_STA_ENABLED}" == "true" ]]; then
     echo "=== [5/6] OpenROAD Static Timing Analysis (STA) ==="
     cat > output/work/run_sta.tcl <<EOF
 read_lef "${REPO_ROOT}/${PDK_TECH_LEF}"
