@@ -1,7 +1,7 @@
 # ==============================================================================
 # OpenSUSI TR-1um PDK Profile (PoC Backend for AI-Assisted Chip Design Platform)
 # Reference: OpenSUSI TR-1um 1.0 um CMOS, 2-Metal (M1/M2), 5.0 V
-# Standard Cell Library: tr1um_os_sc_11t (synced with TR-1um_MPW_2027TEST)
+# Standard Cell Library: tr1um_os_sc_11t (synced with OpenSUSI_AI_MPW_TR2027_TEST)
 # ==============================================================================
 
 name: "tr1um"

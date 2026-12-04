@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 MPW Submission Packager (Pattern B: Pre-built Bundle Contract).
-Aligned 1:1 with OpenSUSI/TR-1um_MPW_2027TEST Aggregation Site:
+Aligned 1:1 with OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST Aggregation Site:
   1. Bundles signed-off GDSII, LVS SPICE, MDP GDSII, reports, and 1:1 designer files
      under <top_cell>/ into output/package/<top_cell>_mpw_bundle.tar.gz.
   2. Writes output/package/manifest.json, output/package/submission.json

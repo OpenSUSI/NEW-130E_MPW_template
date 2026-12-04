@@ -171,8 +171,7 @@ def validate_pre(root: Path) -> list[str]:
         for view_key in required_views:
             rel = pdk.get("views", {}).get(view_key)
             if not rel or not (root / rel).exists():
-                hint = " (for sky130, run: python3 scripts/prepare_sky130.py)" if rel and "pdk_cache/sky130" in str(rel) else ""
-                errors.append(f"[PDK] Missing view '{view_key}': {rel}{hint}")
+                errors.append(f"[PDK] Missing view '{view_key}': {rel}")
         d_sig = design.get("signoff", {})
         if d_sig.get("drc", True):
             rel = pdk.get("signoff", {}).get("drc_deck")

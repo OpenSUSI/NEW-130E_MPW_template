@@ -23,13 +23,13 @@ Per OpenSUSI MPW submission rules, certain paths are **Prefix (Fixed / Platform-
 | `constraints/` | **Designer / AI Workspace** | Edit `timing.sdc` and `pin_order.cfg` within PDK limits |
 | `verification/testbench/` | **Designer / AI Workspace** | Add/update self-checking testbenches here |
 
-> **1:1 Aggregation Site Compatibility**: The designer workspace (`design.yaml`, `docs/design-spec.md`, `rtl/`, `constraints/`, `verification/testbench/`) maps 1:1 to `designs/<project_id>/` in `OpenSUSI/TR-1um_MPW_2027TEST`. Keep `project.name == <project_id>`, `design.top_cell == tr_1um_<project_id>`, and `signoff.mdp.file == IP62_<project_id>.gds`.
+> **1:1 Aggregation Site Compatibility**: The designer workspace (`design.yaml`, `docs/design-spec.md`, `rtl/`, `constraints/`, `verification/testbench/`) maps 1:1 to `designs/<project_id>/` in `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`. Keep `project.name == <project_id>`, `design.top_cell == tr_1um_<project_id>`, and `signoff.mdp.file == IP62_<project_id>.gds`.
 
 ---
 
 ## 2. Version-Coupled Tool Skills (Read Before Executing)
 
-Consult `tools/versions.yaml` and the modular skills under `.agents/skills/` (kept identical with `OpenSUSI/TR-1um_MPW_2027TEST`):
+Consult `tools/versions.yaml` and the modular skills under `.agents/skills/` (kept identical with `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`):
 - `.agents/skills/pdk-tr1um/SKILL.md` — TR-1um 1.0 um 2-metal rules (`tr1um_os_sc_11t__*` standard cells), 16-pad `OSS_FRAME_GIO` (14 signal + VDD/VSS), core budget, `FILL1 = 0`, `set_driving_cell -lib_cell tr1um_os_sc_11t__BUF_X2 -pin Y`.
 - `.agents/skills/iverilog/SKILL.md` — RTL & Gate-Level (`-DGATE_LEVEL`) simulation & self-checking testbench conventions.
 - `.agents/skills/yosys/SKILL.md` — Synthesis rules, Verilog-2001 style, active-low reset (`tr1um_os_sc_11t__DFFRB`/`MUXDFFRB`), latch prohibition.

@@ -6,8 +6,7 @@
 
 - **Design Name**: `poc_alu4` (`top`)
 - **Target Platform**: OpenSUSI × Google AI-Assisted Chip Design Platform
-- **Active PoC PDK**: OpenSUSI **TR-1um** (`1.0 µm` CMOS, 2-Metal `M1`/`M2`, `5.0 V`, 16-pin `OSS_FRAME_GIO`, `2500 × 2500 µm` die)
-- **Target Production PDK**: **NEW-130E** (`130 nm` CMOS)
+- **Target PDK**: OpenSUSI **TR-1um** (`1.0 µm` CMOS, 2-Metal `M1`/`M2`, `5.0 V`, 16-pin `OSS_FRAME_GIO`, `2500 × 2500 µm` die)
 
 This reference design implements a **4-bit Registered ALU & Accumulator** to validate the complete GitHub-to-Silicon pipeline (Template Validation → RTL Sim → Yosys Synthesis → Gate-Level Sim → Placement & Decap Fill → OpenROAD Routing → Full-Chip GDSII Assembly → Precheck / KLayout DRC / Strict LVS / MDP / IP62 DRC / STA → MPW Packaging).
 
@@ -61,7 +60,7 @@ Defined authoritatively in [`constraints/pin_order.cfg`](../constraints/pin_orde
 
 ---
 
-## 4. Physical & PPA Targets (TR-1um PoC)
+## 4. Physical & PPA Targets (TR-1um)
 
 | Metric | Target |
 | :--- | :--- |

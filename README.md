@@ -2,13 +2,15 @@
 
 > Language: **English** | [日本語 (README-JP.md)](README-JP.md)
 
-Standardized **GitHub-to-Silicon** design repository template for the OpenSUSI × Google AI-Assisted Chip Design Platform.
+Standardized **GitHub-to-Silicon** design repository template for the OpenSUSI × Google AI-Assisted Chip Design Platform (**TR-1um MPW 2027**).
 
-- **Target Production PDK**: **NEW-130E** (new 130 nm CMOS foundry PDK — adapter profile in [`pdk/profiles/new130e.yaml`](pdk/profiles/new130e.yaml), guide in [`pdk/profiles/new130e.md`](pdk/profiles/new130e.md))
-- **Supported Open 130 nm PDKs (Git Submodule)**:
-  - **IHP-130 (`SG13G2`)** — [`pdk/profiles/ihp_sg13g2.yaml`](pdk/profiles/ihp_sg13g2.yaml) / [`ihp_sg13g2.md`](pdk/profiles/ihp_sg13g2.md) (https://github.com/IHP-GmbH/IHP-Open-PDK)
-  - **SkyWater `SKY130`** — [`pdk/profiles/sky130.yaml`](pdk/profiles/sky130.yaml) / [`sky130.md`](pdk/profiles/sky130.md) (https://github.com/google/skywater-pdk)
-- **Active PoC PDK**: OpenSUSI **TR-1um** (`1.0 µm` CMOS, 2-Metal `M1`/`M2`, `5.0 V`, 16-pin `OSS_FRAME_GIO` — adapter profile in [`pdk/profiles/tr1um.yaml`](pdk/profiles/tr1um.yaml), see [`pdk/README.md`](pdk/README.md) for the **Single Target PDK** Submodule policy)
+- **Target PDK**: Official OpenSUSI **TR-1um** (`1.0 µm` CMOS, 2-Metal `M1`/`M2`, `5.0 V`, 16-pin `OSS_FRAME_GIO`, `2500 × 2500 µm` die)
+  - Upstream PDK Submodule: [`https://github.com/OpenSUSI/TR-1um`](https://github.com/OpenSUSI/TR-1um) (`dev` branch, mounted at `pdk/tr1um/`)
+  - PDK Profile: [`pdk/profiles/tr1um.yaml`](pdk/profiles/tr1um.yaml) (see [`pdk/README.md`](pdk/README.md))
+- **Supported Design Modes**:
+  - `design.mode: "rtl"` — Digital RTL-to-GDSII (`iverilog` → `Yosys` → `OpenROAD` → `KLayout` 10-gate sign-off)
+  - `design.mode: "custom"` — Full-Custom / Analog / Mixed-Signal (`ngspice 45.2` + `KLayout` with official `OSS_FRAME*`; see [`custom/README.md`](custom/README.md))
+- **Pinned EDA Container**: `ghcr.io/opensusi/opensusi-eda:v0.4.0` (aligned 1:1 with `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`)
 
 ---
 
@@ -23,12 +25,13 @@ TR-1um_MPW_template_2027/
 ├── AGENTS.md                 # AI Agent common contract (Prefix / Fixed)
 ├── GEMINI.md                 # Gemini / Vertex AI specific instructions (Prefix / Fixed)
 ├── design.yaml               # Unified project / PDK / target / CI config (Prefix schema)
-├── pdk/                      # Single target PDK (Git Submodule) + decoupled profiles
-│   ├── README.md             # Single-PDK policy & Git Submodule setup guide
-│   ├── profiles/             # Template-managed PDK adapter profiles (tr1um, ihp_sg13g2, sky130, new130e)
-│   └── tr1um/                # Default target PDK Git Submodule (OpenSUSI/TR-1um @ dev)
+├── pdk/                      # Official TR-1um PDK (Git Submodule) + adapter profile
+│   ├── README.md             # TR-1um PDK policy & Git Submodule guide
+│   ├── profiles/             # TR-1um PDK adapter profile (tr1um.yaml)
+│   └── tr1um/                # Official TR-1um Git Submodule (OpenSUSI/TR-1um @ dev)
 ├── rtl/
-│   └── top.v                 # Synthesizable RTL (PoC: 4-bit Registered ALU/Accumulator)
+│   └── top.v                 # Synthesizable RTL (Reference: 4-bit Registered ALU/Accumulator)
+├── custom/                   # Full-custom / analog GDSII & SPICE workspace (design.mode: custom)
 ├── constraints/
 │   ├── timing.sdc            # SDC timing constraints
 │   └── pin_order.cfg         # Padframe-to-signal mapping
@@ -49,10 +52,7 @@ TR-1um_MPW_template_2027/
 │   ├── pre_check.py          # KLayout MPW GDSII Precheck (top cell, DBU, bbox, frame)
 │   ├── tr1um_place.py        # Generic TR-1um TAP2-row placer & FILL3/FILL2 decap filler
 │   ├── tr1um_def2gds.py      # Generic TR-1um DEF -> full-chip GDSII & OSS_FRAME router
-│   ├── tr1um_v2spice.py      # Generic TR-1um Verilog + DEF -> LVS SPICE (.cir) builder
-│   ├── openroad_def2gds.py   # Generic openroad_std DEF -> GDSII converter (IHP-130/SKY130/NEW-130E)
-│   ├── openroad_v2spice.py   # Generic openroad_std Verilog -> LVS SPICE (.cir) builder
-│   └── prepare_sky130.py     # Helper to build merged SKY130 views from google/skywater-pdk submodule
+│   └── tr1um_v2spice.py      # Generic TR-1um Verilog + DEF -> LVS SPICE (.cir) builder
 ├── .github/
 │   ├── actions/              # Reusable composite actions (checkout-pdk, setup-klayout)
 │   └── workflows/
@@ -79,7 +79,7 @@ TR-1um_MPW_template_2027/
 
 ---
 
-## 2. Quick Start (TR-1um PoC)
+## 2. Quick Start (TR-1um)
 
 ### Prerequisites
 - `python3` (standard library only; no `pip` packages required)
@@ -121,7 +121,7 @@ python3 scripts/package.py
    ```bash
    git clone --recurse-submodules <YOUR_REPO_URL>
    ```
-   *(To switch the target PDK from default `tr1um` to `ihp_sg13g2`, `sky130`, or `new130e`, follow [`pdk/README.md`](pdk/README.md) — select **one** target PDK per repository.)*
+   *(Mounts the official `OpenSUSI/TR-1um` `dev` submodule under `pdk/tr1um/`.)*
 2. **Edit Designer Inputs**:
    - [`design.yaml`](design.yaml): Update `project` metadata (`name`, `github_user`), `design.top_cell`, active `pdk`, and PPA `targets` (keep all schema keys intact).
    - [`docs/design-spec.md`](docs/design-spec.md): Write your target functional specification, I/O pinout, and acceptance criteria.
@@ -151,15 +151,15 @@ Once your specification (`docs/design-spec.md`), reference materials (`reference
      ```
    - **Docker Container (`OpenSUSI-EDA-Container`, no local EDA install required)**:
      ```bash
-     docker run --rm --platform linux/amd64 -v "$PWD:/work" opensusi-eda:v0.1.0 bash flow/run_all.sh
+     docker run --rm --platform linux/amd64 -v "$PWD:/work" ghcr.io/opensusi/opensusi-eda:v0.4.0 bash flow/run_all.sh
      ```
-   - **GitHub Actions / GCP Cloud Batch**:
+   - **GitHub Actions CI**:
      ```bash
      git add design.yaml docs/design-spec.md reference/ rtl/ constraints/ verification/
      git commit -m "feat: implement design and constraints"
      git push origin main
      ```
-     Push triggers [`.github/workflows/design-ci.yml`](.github/workflows/design-ci.yml). For full cloud sign-off on GCP Cloud Batch, run `workflow_dispatch` with `execution_backend: gcp-batch` (or set `gcp.enabled: true` in `design.yaml`).
+     Push triggers [`.github/workflows/design-ci.yml`](.github/workflows/design-ci.yml), which runs full TR-1um sign-off and uploads **`GDSII_MDP`** (`IP62_<project_id>.gds`) and **`GDSII_drawing`** (`tr_1um_<project_id>.gds`) artifacts.
 
 2. **Verify Sign-Off Telemetry (`output/reports/summary.json`)**:
    ```bash
@@ -170,6 +170,6 @@ Once your specification (`docs/design-spec.md`), reference materials (`reference
    - All 10 gates in `checks` (`rtl_sim`, `synth`, `gl_sim`, `floorplan`, `route`, `precheck`, `drc`, `lvs`, `mdp_ip62`, `sta`) are `"PASS"`
    - `openroad_drc == 0`, `klayout_drc_errors == 0`, `lvs_match == true`, `ip62_drc_errors == 0`, and `sta_wns_ns >= 0.0`
 
-3. **Inspect & Submit the MPW Bundle**:
+3. **Inspect & Submit to the TR-1um MPW Shuttle**:
    - Optionally open `output/gds/<top_cell>.gds` in KLayout GUI for visual inspection.
-   - Submit `output/package/<top_cell>_mpw_bundle.tar.gz` (verified by SHA-256 checksums in `output/package/manifest.json`) to the OpenSUSI MPW Submission Gateway.
+   - **Method 1 (Default)**: Copy your passing GitHub Actions Run URL (`https://github.com/<owner>/<repo>/actions/runs/<run_id>`) containing `GDSII_MDP` / `GDSII_drawing` and submit it with your confirmed order at **`https://www.opensusi.org/mpw-submission`** into `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`.

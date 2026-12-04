@@ -28,6 +28,10 @@ Inspect `output/reports/summary.json` and `output/package/submission.json`:
 - `output/package/submission.json` contains valid SHA256 digests for `gds`, `spice`, `mdp_gds`, `bundle`, and `summary`
 - Designer workspace (`design.yaml`, `docs/design-spec.md`, `rtl/`, `constraints/`, `verification/testbench/`) remains 1:1 compatible with `designs/<project_id>/` on the Aggregation Site.
 
-## Submitting to `OpenSUSI/TR-1um_MPW_2027TEST` (Pattern B)
-1. Tag a release (e.g., `git tag v1.0.0 && git push origin v1.0.0`) so `design-ci.yml` publishes `<top_cell>_mpw_bundle.tar.gz`, `submission.json`, `summary.json`, and `SHA256SUMS.txt` as GitHub Release assets.
-2. Open a `Template Bundle Submission` Issue on `OpenSUSI/TR-1um_MPW_2027TEST` with your `project_id`, Release `bundle_url`, and `bundle_sha256` from `SHA256SUMS.txt`.
+## Submitting to `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`
+- **Method 1 (Default — Wix Native Submission via GitHub Actions Run URL)**:
+  1. Push your design to GitHub and wait for `.github/workflows/design-ci.yml` to pass (uploads `GDSII_MDP` and `GDSII_drawing` artifacts).
+  2. Copy the passing GitHub Actions Run URL (`https://github.com/<owner>/<repo>/actions/runs/<run_id>`) and submit it with your confirmed order at `https://www.opensusi.org/mpw-submission`.
+- **Pattern B (Release Bundle)**:
+  1. Tag a release (e.g., `git tag v1.0.0 && git push origin v1.0.0`) so `design-ci.yml` publishes `<top_cell>_mpw_bundle.tar.gz`, `submission.json`, `summary.json`, and `SHA256SUMS.txt` as GitHub Release assets.
+  2. Open a `Template Bundle Submission` Issue on `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST` with your `project_id`, Release `bundle_url`, and `bundle_sha256` from `SHA256SUMS.txt`.

@@ -2,7 +2,7 @@
 """
 Pattern B Pre-built Bundle Clean-Room Verifier.
 Verifies a <top_cell>_mpw_bundle.tar.gz locally (or inside OpenSUSI-EDA-Container)
-using the exact same Clean-Room GDS-level Sign-Off checks as TR-1um_MPW_2027TEST:
+using the exact same Clean-Room GDS-level Sign-Off checks as OpenSUSI_AI_MPW_TR2027_TEST:
   1. Bundle SHA256 & safe tarball extraction (blocks path traversal / symlinks)
   2. Internal manifest.json & submission.json SHA256 verification
   3. KLayout MPW Precheck (single top cell, name, DBU, die bbox, frame, FILL1=0)

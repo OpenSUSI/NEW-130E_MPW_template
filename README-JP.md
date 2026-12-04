@@ -2,13 +2,15 @@
 
 > Language: [English (README.md)](README.md) | **日本語**
 
-OpenSUSI × Google AI 支援チップ設計プラットフォーム向けの標準 **GitHub-to-Silicon** チップ設計リポジトリテンプレートです。
+OpenSUSI × Google AI 支援チップ設計プラットフォーム（**TR-1um MPW 2027**）向けの標準 **GitHub-to-Silicon** チップ設計リポジトリテンプレートです。
 
-- **本番ターゲット PDK**: **NEW-130E**（新 130 nm CMOS ファウンドリ PDK — アダプタプロファイル: [`pdk/profiles/new130e.yaml`](pdk/profiles/new130e.yaml)、統合ガイド: [`pdk/profiles/new130e.md`](pdk/profiles/new130e.md)）
-- **対応済みオープン 130 nm PDK（Git Submodule 運用）**:
-  - **IHP-130 (`SG13G2`)** — [`pdk/profiles/ihp_sg13g2.yaml`](pdk/profiles/ihp_sg13g2.yaml) / [`ihp_sg13g2.md`](pdk/profiles/ihp_sg13g2.md) (https://github.com/IHP-GmbH/IHP-Open-PDK)
-  - **SkyWater `SKY130`** — [`pdk/profiles/sky130.yaml`](pdk/profiles/sky130.yaml) / [`sky130.md`](pdk/profiles/sky130.md) (https://github.com/google/skywater-pdk)
-- **デフォルト稼働中 PoC PDK**: OpenSUSI **TR-1um**（`1.0 µm` CMOS, 2 層メタル `M1`/`M2`, `5.0 V`, 16 ピン `OSS_FRAME_GIO` — アダプタプロファイル: [`pdk/profiles/tr1um.yaml`](pdk/profiles/tr1um.yaml)、**1 リポジトリ = 実装目標 PDK 1 つ**の Submodule 運用ルールは [`pdk/README.md`](pdk/README.md) を参照）
+- **ターゲット PDK**: 公式 OpenSUSI **TR-1um**（`1.0 µm` CMOS, 2 層メタル `M1`/`M2`, `5.0 V`, 16 ピン `OSS_FRAME_GIO`, `2500 × 2500 µm` ダイ）
+  - 上流 PDK Submodule: [`https://github.com/OpenSUSI/TR-1um`](https://github.com/OpenSUSI/TR-1um)（`dev` ブランチ、`pdk/tr1um/` にマウント済み）
+  - PDK プロファイル: [`pdk/profiles/tr1um.yaml`](pdk/profiles/tr1um.yaml)（詳細は [`pdk/README.md`](pdk/README.md) を参照）
+- **対応設計モード**:
+  - `design.mode: "rtl"` — デジタル RTL-to-GDSII（`iverilog` → `Yosys` → `OpenROAD` → `KLayout` 10-gate サインオフ）
+  - `design.mode: "custom"` — フルカスタム / アナログ / ミックスドシグナル（`ngspice 45.2` + `KLayout` + 公式 `OSS_FRAME*`、[`custom/README.md`](custom/README.md) 参照）
+- **固定 EDA コンテナ**: `ghcr.io/opensusi/opensusi-eda:v0.4.0`（`OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST` と 1:1 整合）
 
 ---
 
@@ -23,12 +25,13 @@ TR-1um_MPW_template_2027/
 ├── AGENTS.md                 # AI エージェント共通契約 (Prefix / 固定)
 ├── GEMINI.md                 # Gemini / Vertex AI 専用インストラクション (Prefix / 固定)
 ├── design.yaml               # プロジェクト・PDK・PPA 目標・CI 統合設定 (Prefix スキーマ固定)
-├── pdk/                      # 実装目標 PDK 1 つ (Git Submodule) + 分離アダプタプロファイル
-│   ├── README.md             # 単一 PDK ポリシー & Git Submodule 切り替え手順
-│   ├── profiles/             # テンプレート管理 PDK アダプタ定義 (tr1um, ihp_sg13g2, sky130, new130e)
-│   └── tr1um/                # デフォルト PDK Git Submodule (OpenSUSI/TR-1um @ dev)
+├── pdk/                      # 公式 TR-1um PDK (Git Submodule) + アダプタプロファイル
+│   ├── README.md             # TR-1um PDK ポリシー & Git Submodule ガイド
+│   ├── profiles/             # TR-1um PDK アダプタ定義 (tr1um.yaml)
+│   └── tr1um/                # 公式 TR-1um Git Submodule (OpenSUSI/TR-1um @ dev)
 ├── rtl/
-│   └── top.v                 # 合成可能 RTL（PoC: 4-bit Registered ALU/Accumulator）
+│   └── top.v                 # 合成可能 RTL（リファレンス: 4-bit Registered ALU/Accumulator）
+├── custom/                   # フルカスタム / アナログ GDSII & SPICE 作業領域 (design.mode: custom)
 ├── constraints/
 │   ├── timing.sdc            # SDC タイミング制約
 │   └── pin_order.cfg         # パッドフレーム／信号ピン割り当て
@@ -49,10 +52,7 @@ TR-1um_MPW_template_2027/
 │   ├── pre_check.py          # KLayout MPW GDSII Precheck（トップセル・DBU・外形・フレーム）
 │   ├── tr1um_place.py        # TR-1um 汎用 TAP2 配置 & FILL3/FILL2 デキャップフィラー
 │   ├── tr1um_def2gds.py      # TR-1um DEF → フルチップ GDSII & OSS_FRAME 配線
-│   ├── tr1um_v2spice.py      # TR-1um Verilog + DEF → LVS SPICE (.cir) 生成
-│   ├── openroad_def2gds.py   # 汎用 openroad_std DEF → GDSII 変換（IHP-130 / SKY130 / NEW-130E）
-│   ├── openroad_v2spice.py   # 汎用 openroad_std Verilog → LVS SPICE 生成
-│   └── prepare_sky130.py     # google/skywater-pdk サブモジュール向け統合ビュー生成ヘルパ
+│   └── tr1um_v2spice.py      # TR-1um Verilog + DEF → LVS SPICE (.cir) 生成
 ├── .github/
 │   ├── actions/              # 再利用可能アクション (checkout-pdk, setup-klayout)
 │   └── workflows/
@@ -79,7 +79,7 @@ TR-1um_MPW_template_2027/
 
 ---
 
-## 2. クイックスタート（TR-1um PoC）
+## 2. クイックスタート（TR-1um）
 
 ### 前提ツール（ローカル実行時）
 > Docker コンテナ（`OpenSUSI-EDA-Container`）を使用する場合はローカルへの個別インストール不要です。
@@ -123,7 +123,7 @@ python3 scripts/package.py
    ```bash
    git clone --recurse-submodules <YOUR_REPO_URL>
    ```
-   *(デフォルトの `tr1um` から `ihp_sg13g2`・`sky130`・`new130e` へ切り替える場合は [`pdk/README.md`](pdk/README.md) に従い、1 リポジトリにつき **実装目標 PDK を 1 つだけ** 設定してください。)*
+   *(公式 `OpenSUSI/TR-1um` の `dev` サブモジュールが `pdk/tr1um/` にマウントされます。)*
 
 2. **設計者側の入力ファイルを編集・配置する**:
    - [`design.yaml`](design.yaml): `project`（設計名・`github_user`）、`design.top_cell`、使用する `pdk`、PPA 目標（`targets`）の **値のみ** 更新します（スキーマキーは削除しないこと）。
@@ -154,15 +154,15 @@ python3 scripts/package.py
      ```
    - **Docker コンテナ実行（`OpenSUSI-EDA-Container`：ローカル EDA 構築不要・本番同一環境）**:
      ```bash
-     docker run --rm --platform linux/amd64 -v "$PWD:/work" opensusi-eda:v0.1.0 bash flow/run_all.sh
+     docker run --rm --platform linux/amd64 -v "$PWD:/work" ghcr.io/opensusi/opensusi-eda:v0.4.0 bash flow/run_all.sh
      ```
-   - **GitHub push → GitHub Actions / GCP Cloud Batch 実行**:
+   - **GitHub push → GitHub Actions CI 実行**:
      ```bash
      git add design.yaml docs/design-spec.md reference/ rtl/ constraints/ verification/
      git commit -m "feat: implement design and constraints"
      git push origin main
      ```
-     Push で [`.github/workflows/design-ci.yml`](.github/workflows/design-ci.yml) が自動実行されます。GCP Cloud Batch 上でフル Sign-off を回す場合は、`workflow_dispatch` で `execution_backend: gcp-batch` を選択（または `design.yaml` で `gcp.enabled: true` を設定）してください。
+     Push で [`.github/workflows/design-ci.yml`](.github/workflows/design-ci.yml) が自動実行され、TR-1um フル Sign-off 後に **`GDSII_MDP`**（`IP62_<project_id>.gds`）および **`GDSII_drawing`**（`tr_1um_<project_id>.gds`）アーティファクトが自動アップロードされます。
 
 2. **Sign-off 結果を確認する（`output/reports/summary.json`）**:
    ```bash
@@ -174,6 +174,6 @@ python3 scripts/package.py
    - `openroad_drc == 0`, `klayout_drc_errors == 0`, `lvs_match == true`, `ip62_drc_errors == 0`, `sta_wns_ns >= 0.0` であること
    - NG がある場合は `output/logs/*.log` や `output/reports/{drc.lyrdb,lvs.lvsdb,sta.rpt}` を確認し、修正して手順 1 を再実行します。
 
-3. **最終確認と MPW 提出**:
+3. **最終確認と TR-1um MPW シャトルへの提出**:
    - 必要に応じて KLayout GUI で `output/gds/<top_cell>.gds` を目視確認します。
-   - 生成された `output/package/<top_cell>_mpw_bundle.tar.gz`（SHA-256 チェックサムは `output/package/manifest.json` に記録）を OpenSUSI MPW Submission Gateway へ提出します。
+   - **Method 1（標準）**: パスした GitHub Actions Run URL（`https://github.com/<owner>/<repo>/actions/runs/<run_id>`、`GDSII_MDP` / `GDSII_drawing` を含む）をコピーし、確定注文のリンクから **`https://www.opensusi.org/mpw-submission`** 経由で `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST` へ提出します。

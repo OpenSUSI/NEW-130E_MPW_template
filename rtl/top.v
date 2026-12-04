@@ -1,7 +1,7 @@
 // =============================================================================
 // OpenSUSI x Google AI-Assisted Chip Design Platform — Reference PoC RTL
 // Module : top (4-bit Registered ALU & Accumulator)
-// Target : TR-1um PoC / NEW-130E 130nm Template
+// Target : OpenSUSI TR-1um (1.0 um 2-Metal 5.0 V CMOS)
 // =============================================================================
 
 module top (
