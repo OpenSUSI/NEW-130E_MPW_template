@@ -1,6 +1,6 @@
 # Custom / Analog / Mixed-Signal Workspace (`custom/`)
 
-Use this directory when running **`TR-1um_MPW_template_2027`** in **`design.mode: "custom"`** — supporting both **human full-custom design (KLayout + Xschem)** and **AI-assisted analog / mixed-signal design (`ngspice 45.2` + KLayout)** with the **exact same official padframe and MPW sign-off flow** as digital RTL projects.
+Use this directory when running **`TR-1um_MPW_template_2027`** in **`design.mode: "custom"`** — supporting **human full-custom design (KLayout + Xschem)**, **AI-assisted analog / mixed-signal design (`ngspice 45.2` + KLayout)**, and **hard-macro integration (e.g. SRAM + digital core)** with the **exact same official padframe and MPW sign-off flow** as digital RTL projects.
 
 ## 1. Frame Compatibility Rule (Required for Aggregation Site)
 

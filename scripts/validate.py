@@ -21,6 +21,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from config_loader import load_design_and_pdk, parse_pin_order, repo_root
+from tr1um_place import resolve_floorplan
 
 
 REQUIRED_PREFIX_DIRS = [
@@ -270,6 +271,12 @@ def validate_pre(root: Path) -> list[str]:
     clk_port = design.get("targets", {}).get("clock_port", "clk")
     if clk_port and clk_port not in rtl_ports:
         errors.append(f"[TARGETS] clock_port '{clk_port}' not found in RTL module '{top_module}'")
+
+    if not errors and (pdk.get("flow_driver") == "tr1um_2m" or pdk.get("name") == "tr1um"):
+        try:
+            resolve_floorplan(design, pdk)
+        except Exception as exc:
+            errors.append(f"[FLOORPLAN] {exc}")
 
     return errors
 

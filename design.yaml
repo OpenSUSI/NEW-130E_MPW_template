@@ -31,7 +31,13 @@ design:
   constraints:
     sdc: "constraints/timing.sdc"
     pin_order: "constraints/pin_order.cfg"
-  # Used when design.mode == "custom" (full-custom or AI-assisted analog using official OSS_FRAME*):
+  # Optional ROW floorplan overrides for design.mode == "rtl"
+  # (omitted -> uses PDK defaults in pdk/profiles/tr1um.yaml: 12 rows, centered y=86.4 um, pitch=145.8 um)
+  # floorplan:
+  #   num_rows: 12               # Number of standard-cell rows (1..12 at default 145.8 um pitch)
+  #   row_origin_y_um: "center"  # Multiple of 5.4 um (>= 27.0) or "center" | "bottom" | "top"
+  #   row_pitch_um: 145.8        # Row pitch in um (multiple of 5.4 um, >= 86.4 um)
+  # Used when design.mode == "custom" (full-custom, analog, or hard-macro / SRAM integration using official OSS_FRAME*):
   # custom:
   #   gds: "custom/tr_1um_my_chip.gds"
   #   spice: "custom/tr_1um_my_chip.cir"
