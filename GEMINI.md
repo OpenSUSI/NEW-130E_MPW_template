@@ -23,7 +23,8 @@ Your goal is to translate the designer's specification (`docs/design-spec.md`) i
    - `constraints/timing.sdc`
    - `constraints/pin_order.cfg`
    - `verification/testbench/*.v`
-   - Values inside `design.yaml` (never delete required schema keys or weaken sign-off flags)
+   - `custom/*` (when `design.mode == "custom"` — full-custom, analog, or hard-macro / SRAM integration with official `OSS_FRAME*`)
+   - Values inside `design.yaml` (including optional `design.floorplan` overrides `num_rows`, `row_origin_y_um`, `row_pitch_um`; never delete required schema keys or weaken sign-off flags)
    - Never modify `flow/`, `scripts/`, `pdk/`, `.github/`, `AGENTS.md`, or `GEMINI.md` during a chip design run.
 
 ---
@@ -56,7 +57,8 @@ Execute the following closed-loop workflow until all sign-off checks pass and PP
     - Pin/Schema error   -> align rtl/top.v ports with constraints/pin_order.cfg
         ↓
 [6. MPW Ready]
-    All gates PASS -> output/package/<top_cell>_mpw_bundle.tar.gz ready for Submission Gateway
+    All gates PASS -> push to GitHub so CI publishes GDSII_MDP & GDSII_drawing
+    and submit the passing GitHub Actions Run URL via the OpenSUSI MPW Portal (`custom_url`)
 ```
 
 ---

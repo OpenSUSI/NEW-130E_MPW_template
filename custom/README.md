@@ -30,5 +30,12 @@ Push to GitHub (or run `bash flow/run_all.sh` locally inside `ghcr.io/opensusi/o
 3. `.github/workflows/design-ci.yml` automatically uploads:
    - **`GDSII_MDP`** (`IP62_<project_id>.gds`, 90-day retention)
    - **`GDSII_drawing`** (`tr_1um_<project_id>.gds`, 90-day retention)
-   - **`mpw-artifacts-<top_cell>`** (full reports, logs, and Pattern B bundle)
+   - **`mpw-artifacts-<top_cell>`** (full sign-off reports, logs, and SHA256 manifest)
 4. Copy the passing **GitHub Actions Run URL** (`https://github.com/<owner>/<repo>/actions/runs/<run_id>`) and submit it directly through the **OpenSUSI Wix / MPW Portal (`custom_url` route)** into `OpenSUSI/OpenSUSI_AI_MPW_TR2027_TEST`.
+
+## 4. Integrating Hard Macros (e.g. SRAM) with an RTL Digital Core
+
+When combining a custom SRAM / analog macro with a synthesized standard-cell core:
+1. Run `design.mode: "rtl"` first with `design.floorplan` overrides in `design.yaml` (e.g., `num_rows: 8`, `row_origin_y_um: "bottom"`) to reserve open core area and generate `output/gds/<top_module>_core.gds` and its LVS SPICE netlist.
+2. Assemble the digital core + SRAM/analog macro inside `OSS_FRAME_GIO` (using KLayout GUI or a KLayout Python script) and save the full-chip layout and netlist to `custom/tr_1um_<project_id>.gds` and `custom/tr_1um_<project_id>.cir`.
+3. Switch `design.mode: "custom"`, run `bash flow/run_all.sh` to verify Precheck / DRC / Strict LVS / MDP & IP62 DRC (`0` errors), push to GitHub, and submit the passing Actions Run URL.
